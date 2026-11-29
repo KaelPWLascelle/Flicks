@@ -1,4 +1,4 @@
-CREATE TABLE Movies (
+CREATE TABLE Media (
     media_id INTEGER PRIMARY KEY AUTOINCREMENT,
     movielens_id INTEGER UNIQUE,
     tmdb_id INTEGER UNIQUE,
@@ -14,11 +14,11 @@ CREATE TABLE Genres (
     genre_name TEXT UNIQUE
 );
 
-CREATE TABLE MovieGenres (
+CREATE TABLE MediaGenres (
     media_id INTEGER NOT NULL,
     genre_id INTEGER NOT NULL,
     PRIMARY KEY (media_id, genre_id),
-    FOREIGN KEY (media_id) REFERENCES Movies(media_id),
+    FOREIGN KEY (media_id) REFERENCES Media(media_id),
     FOREIGN KEY (genre_id) REFERENCES Genres(genre_id)
 );
 
@@ -27,11 +27,11 @@ CREATE TABLE Keywords (
     keyword TEXT NOT NULL UNIQUE
 );
 
-CREATE TABLE MovieKeywords (
+CREATE TABLE MediaKeywords (
     media_id INTEGER NOT NULL,
     keyword_id INTEGER NOT NULL,
     PRIMARY KEY (media_id, keyword_id),
-    FOREIGN KEY (media_id) REFERENCES Movies(media_id),
+    FOREIGN KEY (media_id) REFERENCES Media(media_id),
     FOREIGN KEY (keyword_id) REFERENCES Keywords(keyword_id)
 );
 
@@ -44,7 +44,7 @@ CREATE TABLE Cast (
     media_id INTEGER NOT NULL,
     actor_id INTEGER NOT NULL,
     PRIMARY KEY (media_id, actor_id),
-    FOREIGN KEY (media_id) REFERENCES Movies(media_id),
+    FOREIGN KEY (media_id) REFERENCES Media(media_id),
     FOREIGN KEY (actor_id) REFERENCES Actors(actor_id)
 );
 
@@ -62,5 +62,5 @@ CREATE TABLE UserRatings (
     timestamp TEXT,
     PRIMARY KEY (user_id, media_id),
     FOREIGN KEY (user_id) REFERENCES Users(user_id),
-    FOREIGN KEY (media_id) REFERENCES Movies(media_id)
+    FOREIGN KEY (media_id) REFERENCES Media(media_id)
 );

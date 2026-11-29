@@ -185,7 +185,7 @@ def add_movie_to_db(movie):
     try:
         #Check if movie already exists
         existing = connection.execute(
-            "SELECT media_id FROM Movies WHERE tmdb_id = ?",
+            "SELECT media_id FROM Media WHERE tmdb_id = ?",
             (movie["tmdb_id"],)
         ).fetchone()
 
@@ -195,7 +195,7 @@ def add_movie_to_db(movie):
 
         #Insert movie
         cursor = connection.execute("""
-            INSERT INTO Movies (
+            INSERT INTO Media (
                 tmdb_id,
                 title,
                 overview,
@@ -229,7 +229,7 @@ def add_movie_to_db(movie):
             ).fetchone()[0]
 
             connection.execute("""
-                INSERT OR IGNORE INTO MovieGenres
+                INSERT OR IGNORE INTO MediaGenres
                 (media_id, genre_id)
                 VALUES (?, ?)
             """, (media_id, genre_id))
@@ -248,7 +248,7 @@ def add_movie_to_db(movie):
             ).fetchone()[0]
 
             connection.execute("""
-                INSERT OR IGNORE INTO MovieKeywords
+                INSERT OR IGNORE INTO MediaKeywords
                 (media_id, keyword_id)
                 VALUES (?, ?)
             """, (media_id, keyword_id))
@@ -372,7 +372,7 @@ def rate_movie(user_id, media_id, rating):
     
     #Get the movie and check to make sure the id is valid
     movie = connection.execute(
-        "SELECT media_id FROM Movies WHERE media_id = ?",
+        "SELECT media_id FROM Media WHERE media_id = ?",
         (media_id,)
     ).fetchone()
 

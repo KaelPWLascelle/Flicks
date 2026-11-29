@@ -15,8 +15,8 @@ CREATE TABLE Genres (
 );
 
 CREATE TABLE MovieGenres (
-    movie_id INTEGER,
-    genre_id INTEGER,
+    movie_id INTEGER NOT NULL,
+    genre_id INTEGER NOT NULL,
     PRIMARY KEY (movie_id, genre_id),
     FOREIGN KEY (movie_id) REFERENCES Movies(movie_id),
     FOREIGN KEY (genre_id) REFERENCES Genres(genre_id)
@@ -28,8 +28,8 @@ CREATE TABLE Keywords (
 );
 
 CREATE TABLE MovieKeywords (
-    movie_id INTEGER,
-    keyword_id INTEGER,
+    movie_id INTEGER NOT NULL,
+    keyword_id INTEGER NOT NULL,
     PRIMARY KEY (movie_id, keyword_id),
     FOREIGN KEY (movie_id) REFERENCES Movies(movie_id),
     FOREIGN KEY (keyword_id) REFERENCES Keywords(keyword_id)
@@ -41,8 +41,8 @@ CREATE TABLE Actors (
 );
 
 CREATE TABLE Cast (
-    movie_id INTEGER,
-    actor_id INTEGER,
+    movie_id INTEGER NOT NULL,
+    actor_id INTEGER NOT NULL,
     PRIMARY KEY (movie_id, actor_id),
     FOREIGN KEY (movie_id) REFERENCES Movies(movie_id),
     FOREIGN KEY (actor_id) REFERENCES Actors(actor_id)
@@ -55,8 +55,8 @@ CREATE TABLE Users (
 );
 
 CREATE TABLE UserRatings (
-    user_id INTEGER,
-    movie_id INTEGER,
+    user_id INTEGER NOT NULL,
+    movie_id INTEGER NOT NULL,
     watched INTEGER,
     rating REAL,
     timestamp TEXT,

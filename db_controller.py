@@ -185,7 +185,7 @@ def add_movie_to_db(movie):
     try:
         #Check if movie already exists
         existing = connection.execute(
-            "SELECT movie_id FROM Movies WHERE tmdb_id = ?",
+            "SELECT media_id FROM Movies WHERE tmdb_id = ?",
             (movie["tmdb_id"],)
         ).fetchone()
 
@@ -213,7 +213,7 @@ def add_movie_to_db(movie):
             movie["runtime"]
         ))
 
-        movie_id = cursor.lastrowid
+        media_id = cursor.lastrowid
 
         #Insert genres
         for genre in movie["genres"]:
@@ -230,9 +230,9 @@ def add_movie_to_db(movie):
 
             connection.execute("""
                 INSERT OR IGNORE INTO MovieGenres
-                (movie_id, genre_id)
+                (media_id, genre_id)
                 VALUES (?, ?)
-            """, (movie_id, genre_id))
+            """, (media_id, genre_id))
 
         #Insert keywords
         for keyword in movie["keywords"]:
@@ -249,9 +249,9 @@ def add_movie_to_db(movie):
 
             connection.execute("""
                 INSERT OR IGNORE INTO MovieKeywords
-                (movie_id, keyword_id)
+                (media_id, keyword_id)
                 VALUES (?, ?)
-            """, (movie_id, keyword_id))
+            """, (media_id, keyword_id))
 
         #Insert cast
         for actor in movie["cast"]:
@@ -268,16 +268,16 @@ def add_movie_to_db(movie):
 
             connection.execute("""
                 INSERT OR IGNORE INTO "Cast"
-                (movie_id, actor_id)
+                (media_id, actor_id)
                 VALUES (?, ?)
-            """, (movie_id, actor_id))
+            """, (media_id, actor_id))
 
         connection.commit()
 
         print(f"Successfully added {movie['title']}!")
-        print(f"Internal Movie ID: {movie_id}")
+        print(f"Internal Movie ID: {media_id}")
 
-        return movie_id
+        return media_id
 
     except Exception:
         connection.rollback()
@@ -343,12 +343,12 @@ def add_user(username):
     return user_id
 
 #Command to rate a movie and add the rating to the database
-def rate_movie(user_id, movie_id, rating):
+def rate_movie(user_id, media_id, rating):
     '''
     Lets the user rate a movie.
     
     user_id: The id of the user rating the movie
-    movie_id: The movie id from the database
+    media_id: The movie id from the database
     rating: The rating of the movie (0.5 to 5, of 0.5 increments)
     '''
     #Check that the rating is between 0.5 and 5 of increments of half stars
@@ -372,8 +372,8 @@ def rate_movie(user_id, movie_id, rating):
     
     #Get the movie and check to make sure the id is valid
     movie = connection.execute(
-        "SELECT movie_id FROM Movies WHERE movie_id = ?",
-        (movie_id,)
+        "SELECT media_id FROM Movies WHERE media_id = ?",
+        (media_id,)
     ).fetchone()
 
     if movie is None:
@@ -384,20 +384,20 @@ def rate_movie(user_id, movie_id, rating):
     #Write the data into the database
     connection.execute(
         """
-        INSERT INTO UserRatings (user_id, movie_id, watched, rating, timestamp)
+        INSERT INTO UserRatings (user_id, media_id, watched, rating, timestamp)
         VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(user_id, movie_id)
+        ON CONFLICT(user_id, media_id)
         DO UPDATE SET rating = excluded.rating,
                       watched = excluded.watched,
                       timestamp = excluded.timestamp
         """,
-        (user_id, movie_id, 1, rating, datetime.now().isoformat())
+        (user_id, media_id, 1, rating, datetime.now().isoformat())
     )
 
     connection.commit()
     connection.close()
 
-    print(f"Movie {movie_id} rated {rating}/5 by user {user_id}.")
+    print(f"Movie {media_id} rated {rating}/5 by user {user_id}.")
 
 #Command to import LetterBoxd ratings.csv 
 def import_letterboxd_ratings(user_id, csv_path):
@@ -450,9 +450,9 @@ def import_letterboxd_ratings(user_id, csv_path):
 
             #Get movie metadata and add to database, if it is already in it the functions skip it.
             movie = get_tmdb_entry_data(tmdb_id)
-            movie_id = add_movie_to_db(movie)
+            media_id = add_movie_to_db(movie)
 
-            if movie_id is None:
+            if media_id is None:
                 skipped += 1
                 continue
 
@@ -462,15 +462,15 @@ def import_letterboxd_ratings(user_id, csv_path):
             #Add it to the database
             connection.execute(
                 """
-                INSERT INTO UserRatings (user_id, movie_id, watched, rating, timestamp)
+                INSERT INTO UserRatings (user_id, media_id, watched, rating, timestamp)
                 VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT(user_id, movie_id)
+                ON CONFLICT(user_id, media_id)
                 DO UPDATE SET
                     watched = excluded.watched,
                     rating = excluded.rating,
                     timestamp = excluded.timestamp
                 """,
-                (user_id, movie_id, 1, rating, watched_date)
+                (user_id, media_id, 1, rating, watched_date)
             )
 
             connection.commit()

@@ -1,0 +1,803 @@
+:root {
+  --bg: #0f1014;            /* page background */
+  --surface: #1b1d23;       /* cards, inputs, panels */
+  --surface-hover: #262931; /* surfaces when hovered */
+  --border: #2e313a;        /* thin lines around things */
+  --text: #f2f2f4;          /* main text */
+  --text-muted: #a3a6b0;    /* secondary text */
+  --accent: #f5b942;        /* main highlight colour */
+  --accent-text: #1a1300;   /* text on top of the accent */
+  --radius: 10px;           /* how round corners are */
+  --gap: 16px;              /* standard spacing */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.4;
+}
+
+h1,
+h2 {
+  margin: 0 0 12px;
+}
+
+h2 {
+  font-size: 18px;
+}
+
+/* ---------- Layout ---------- */
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--gap);
+}
+
+@media (min-width: 800px) {
+  main {
+    padding: 32px;
+  }
+}
+
+.meta {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* ---------- Buttons ---------- */
+button {
+  font-family: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.play {
+  background: var(--accent);
+  color: var(--accent-text);
+  border: none;
+  border-radius: var(--radius);
+  padding: 12px 24px;
+  font-size: 16px;
+  font-weight: 700;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.rate-btn {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  font-size: 15px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.rate-btn.active {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.back {
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 16px;
+  padding: 12px 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.rate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ---------- Top bar + search ---------- */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: var(--gap);
+}
+
+.top-bar h1 {
+  margin: 0;
+  display: flex;
+}
+
+.top-bar .rate {
+  margin-top: 0;
+}
+
+.search {
+  width: 100%;
+  max-width: 400px;
+  padding: 12px;
+  font-size: 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* ---------- Rows + cards ---------- */
+.row {
+  margin-top: 28px;
+}
+
+.row-scroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+.card {
+  flex: 0 0 auto;
+  width: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: inherit;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.poster {
+  width: 120px;
+  height: 180px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  padding: 8px;
+  overflow: hidden;
+  position: relative;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (hover: hover) {
+  .card:hover .poster {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+  }
+}
+
+.card-title {
+  font-size: 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-year {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* ---------- Movie details ---------- */
+.details {
+  max-width: 800px;
+}
+
+.details-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+
+.details-poster {
+  width: 150px;
+  height: 225px;
+  font-size: 15px;
+}
+
+@media (min-width: 800px) {
+  .details-poster {
+    width: 200px;
+    height: 300px;
+  }
+}
+
+.details-info {
+  flex: 1 1 220px;
+}
+
+.details-info h1 {
+  margin: 0 0 8px;
+}
+
+.reason {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+/* ---------- Player ---------- */
+.player {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+}
+
+.player .back {
+  padding: 12px 16px;
+  text-align: left;
+}
+
+.player video {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  background: #000;
+}
+
+.player p {
+  padding: 16px;
+}
+
+.end-prompt {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  padding: 16px;
+}
+
+.end-prompt p {
+  font-size: 20px;
+}
+
+/* ---------- Profiles ---------- */
+.profiles {
+  max-width: 500px;
+}
+
+.profile-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.profile-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 15px;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .profile-btn:hover .avatar {
+    border-color: var(--accent);
+  }
+}
+
+.new-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 400px;
+}
+
+.new-profile .play {
+  align-self: flex-start;
+}
+
+/* ---------- My data ---------- */
+.my-data {
+  max-width: 600px;
+}
+
+.my-data h2 {
+  margin-top: 24px;
+}
+
+.my-data ul {
+  padding-left: 20px;
+  margin: 8px 0;
+}
+
+.my-data li {
+  margin-bottom: 4px;
+}
+
+/* The speed lines slide in from the left when the logo first appears. */
+.logo-lines line {
+  animation: speed-line 0.5s ease-out both;
+}
+
+.logo-lines line:nth-child(1) {
+  animation-delay: 0.35s;
+}
+
+.logo-lines line:nth-child(2) {
+  animation-delay: 0.45s;
+}
+
+.logo-lines line:nth-child(3) {
+  animation-delay: 0.55s;
+}
+
+@keyframes speed-line {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+
+/* ---------- Logo ---------- */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-text {
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+/* ---------- Welcome / profile picker ---------- */
+.welcome {
+  min-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.welcome-logo {
+  animation: drop-in 0.6s ease-out both;
+  margin-bottom: 24px;
+}
+
+.welcome-title {
+  font-size: clamp(32px, 5vw, 52px);
+  animation: fade-up 0.5s ease-out 0.15s both;
+}
+
+.welcome-profiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(20px, 4vw, 48px);
+  margin: 24px 0 32px;
+}
+
+.welcome .profile-btn {
+  font-size: clamp(16px, 2vw, 20px);
+  gap: 10px;
+}
+
+.welcome .avatar {
+  width: clamp(110px, 16vw, 170px);
+  height: clamp(110px, 16vw, 170px);
+  font-size: clamp(44px, 6vw, 72px);
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.avatar-add {
+  background: none;
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+@media (hover: hover) {
+  .welcome .profile-btn:hover .avatar {
+    transform: scale(1.06);
+    border-color: var(--accent);
+  }
+}
+
+.welcome-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.welcome-form .rate {
+  justify-content: center;
+}
+
+/* ---------- Intro (full-screen opening animation) ---------- */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  animation: intro-out 0.6s ease-in 2.2s both;
+}
+
+.intro-logo {
+  display: flex;
+  align-items: center;
+  gap: min(3vw, 24px);
+}
+
+.intro-logo svg {
+  width: min(34vw, 220px);
+  height: auto;
+  overflow: visible;
+}
+
+/* The frame flies in from the left and overshoots a little. */
+.intro-frame {
+  animation: frame-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+/* The speed lines streak out behind the frame as it lands. */
+.intro-line {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: streak 0.45s ease-out both;
+}
+
+.intro-line:nth-child(1) {
+  animation-delay: 0.45s;
+}
+
+.intro-line:nth-child(2) {
+  animation-delay: 0.52s;
+}
+
+.intro-line:nth-child(3) {
+  animation-delay: 0.59s;
+}
+
+/* The word slides out from behind the frame. */
+.intro-word {
+  font-size: min(17vw, 132px);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--text);
+  animation: word-in 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) 0.8s both;
+}
+
+@keyframes frame-in {
+  from {
+    opacity: 0;
+    transform: translateX(-60vw);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes streak {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* At the end, the whole thing grows slightly and fades away. */
+@keyframes intro-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+/* ---------- Animations ---------- */
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pop-in {
+  animation: pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.fade-in {
+  animation: fade-up 0.3s ease-out both;
+}
+
+/* People who ask for less motion still get the entrance, as a gentle fade
+   with no sliding, bouncing or scaling. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes drop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes fade-up {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes pop {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes speed-line {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes frame-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes streak {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes word-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes intro-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+
+  * {
+    transition: none !important;
+  }
+}
+
+/* ---------- Empty states ---------- */
+.empty {
+  margin-top: 28px;
+}
+
+/* ---------- Profile pictures + managing profiles ---------- */
+.avatar {
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+/* In "Manage profiles", each circle gets a pencil and dims slightly. */
+.managing .avatar {
+  opacity: 0.6;
+}
+
+.edit-badge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(28px, 4vw, 40px);
+  color: var(--text);
+  pointer-events: none;
+}
+
+/* The small circle in the top bar's Switch button. */
+.switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 8px;
+}
+
+.switch-btn .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+  border-width: 1px;
+}
+
+/* Add / edit profile form */
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.profile-form-picture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.profile-form-picture .avatar {
+  width: 120px;
+  height: 120px;
+  font-size: 48px;
+}
+
+.profile-form-picture .rate {
+  justify-content: center;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.field .search {
+  max-width: none;
+}
+
+.form-error {
+  color: #ff8a80;
+  margin: 0;
+}
+
+.danger-link {
+  background: none;
+  border: none;
+  color: #ff8a80;
+  font-size: 15px;
+  padding: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: underline;
+}

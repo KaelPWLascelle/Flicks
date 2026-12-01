@@ -1,0 +1,148 @@
+export type Movie = {
+  movielens_id: number;
+  title: string;
+  overview: string;
+  director: string;
+  release_date: string;
+  runtime: number; // minutes
+  genres: string[];
+  cast: string[];
+  poster: string | null; // not in the database yet
+  playable: boolean; // not in the database yet
+  video: string | null; // path to the file, not in the database yet
+  position_seconds: number; // not in the database yet
+  rating: 1 | -1 | null; // 1 = like, -1 = not for me, null = not rated
+  reason: string; // will come from the recommendation API later
+};
+
+// movielens_id values are placeholders for now.
+export const fakeMovies: Movie[] = [
+  {
+    movielens_id: 1,
+    title: "A Trip to the Moon",
+    overview: "A group of astronomers fly to the Moon in a capsule fired from a giant cannon.",
+    director: "Georges Méliès",
+    release_date: "1902",
+    runtime: 13,
+    genres: ["Sci-Fi", "Fantasy"],
+    cast: ["Georges Méliès", "Bleuette Bernon"],
+    poster: null,
+    playable: true,
+    video: "/videos/test.mp4",
+    position_seconds: 0,
+    rating: null,
+    reason: "Short enough for a quick watch",
+  },
+  {
+    movielens_id: 2,
+    title: "The General",
+    overview: "A train engineer chases the Union spies who stole his locomotive.",
+    director: "Buster Keaton",
+    release_date: "1926",
+    runtime: 78,
+    genres: ["Comedy", "Action"],
+    cast: ["Buster Keaton", "Marion Mack"],
+    poster: null,
+    playable: true,
+    video: "/videos/test.mp4",
+    position_seconds: 10,
+    rating: null,
+    reason: "Because you liked Sherlock Jr.",
+  },
+  {
+    movielens_id: 3,
+    title: "Sherlock Jr.",
+    overview: "A projectionist who dreams of being a detective walks into the movie he's showing.",
+    director: "Buster Keaton",
+    release_date: "1924",
+    runtime: 45,
+    genres: ["Comedy"],
+    cast: ["Buster Keaton", "Kathryn McGuire"],
+    poster: null,
+    playable: false,
+    video: null,
+    position_seconds: 0,
+    rating: 1,
+    reason: "You rated similar comedies highly",
+  },
+  {
+    movielens_id: 4,
+    title: "Nosferatu",
+    overview: "An estate agent visits a mysterious count, who follows him home with a plague.",
+    director: "F. W. Murnau",
+    release_date: "1922",
+    runtime: 94,
+    genres: ["Horror"],
+    cast: ["Max Schreck", "Gustav von Wangenheim"],
+    poster: null,
+    playable: false,
+    video: null,
+    position_seconds: 0,
+    rating: -1,
+    reason: "Something a little different",
+  },
+  {
+    movielens_id: 5,
+    title: "Metropolis",
+    overview: "In a future city split between rich and poor, a worker's uprising is brewing.",
+    director: "Fritz Lang",
+    release_date: "1927",
+    runtime: 153,
+    genres: ["Sci-Fi", "Drama"],
+    cast: ["Brigitte Helm", "Gustav Fröhlich", "Alfred Abel"],
+    poster: null,
+    playable: false,
+    video: null,
+    position_seconds: 0,
+    rating: null,
+    reason: "Popular with fans of A Trip to the Moon",
+  },
+  {
+    movielens_id: 6,
+    title: "The Kid",
+    overview: "The Tramp takes in an abandoned baby and raises him as his own.",
+    director: "Charlie Chaplin",
+    release_date: "1921",
+    runtime: 68,
+    genres: ["Comedy", "Drama"],
+    cast: ["Charlie Chaplin", "Jackie Coogan"],
+    poster: null,
+    playable: true,
+    video: "/videos/test.mp4",
+    position_seconds: 0,
+    rating: null,
+    reason: "Fits your two-hour limit",
+  },
+  {
+    movielens_id: 7,
+    title: "Night of the Living Dead",
+    overview: "Strangers barricade themselves in a farmhouse as the dead come back to life.",
+    director: "George A. Romero",
+    release_date: "1968",
+    runtime: 96,
+    genres: ["Horror"],
+    cast: ["Duane Jones", "Judith O'Dea"],
+    poster: null,
+    playable: false,
+    video: null,
+    position_seconds: 0,
+    rating: null,
+    reason: "Something unique to you",
+  },
+  {
+    movielens_id: 8,
+    title: "His Girl Friday",
+    overview: "A newspaper editor tries to win back his ex-wife, his best reporter, before she remarries.",
+    director: "Howard Hawks",
+    release_date: "1940",
+    runtime: 92,
+    genres: ["Comedy", "Romance"],
+    cast: ["Cary Grant", "Rosalind Russell"],
+    poster: null,
+    playable: false,
+    video: null,
+    position_seconds: 0,
+    rating: null,
+    reason: "You like fast-paced comedies",
+  },
+];

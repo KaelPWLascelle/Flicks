@@ -97,6 +97,7 @@ def get_movie_tmdb_id(title, year=None):
     print("\nSearch results:")
 
     #Gets the first 10 movie results. for testing purposes
+    #================================================================================== Can Delete this part when it is working fully
     for i, movie in enumerate(results[:10]):
         print(
             f"{i + 1}. {movie['title']} "
@@ -106,12 +107,124 @@ def get_movie_tmdb_id(title, year=None):
     #Returns the ID of the movie
     return results[0]["id"]
 
+#Get Movie or TV Show TMDB ID
+def get_tmdb_id_and_type(title, year=None):
+    """
+    Search TMDB for a movie or a tv show based on title and year (optional).
+    Returns the TMDB ID and the media type ("movie" or "tv")
+
+    Used for imports like letterboxd where the title could be a movie or a tv show.
+    If a movie and a tv show match equally user input is required.
+
+    For testing:
+    >>> from <file name you are in> import get_tmdb_id_and_type
+    >>> get_tmdb_id_and_type("Chernobyl", 2019)
+    """
+    params = {
+        "api_key": get_api_key(),
+        "query": title,
+        "include_adult": False #False excludes any adult content
+    }
+
+    #search/multi searches movies, tv shows and people all at once
+    #It does not take a year so the year is checked below instead
+    response = requests.get(
+        f"{TMDB_URL}/search/multi",
+        params=params
+    )
+    response.raise_for_status()
+    results = response.json()["results"]
+
+    #Only keep movies and tv shows (removes people)
+    results = [r for r in results if r.get("media_type") in ("movie", "tv")]
+
+    if not results: #If no result is found then print nothing was found.
+        print("No movies or tv shows found.")
+        return None
+
+    def get_info(result):
+        #Movies use title and release_date, tv shows use name and first_air_date
+        if result["media_type"] == "movie":
+            name = result.get("title", "")
+            date = result.get("release_date", "")
+        else:
+            name = result.get("name", "")
+            date = result.get("first_air_date", "")
+
+        result_year = int(date[:4]) if date else None
+        return name, result_year
+
+    def score(result):
+        #Higher score is a better match needed to best guess what is the correct option to add to the database.
+        name, result_year = get_info(result)
+        points = 0
+
+        if name.lower() == title.lower(): #Exact title match
+            points += 4
+
+        if year and result_year == year: #Exact year match
+            points += 2
+        elif year and result_year and abs(result_year - year) == 1: #Year is off by one (festival vs release date)
+            points += 1
+
+        if result["media_type"] == "movie": #Letterboxd is mostly movies so movies win a tie
+            points += 0.5
+
+        return points
+
+    #Pick the best match. If scores are the same the first result (most popular) is kept
+    best = max(results, key=score)
+
+    #Check if there is a movie and a tv show with the exact same title and year
+    #If so ask the user which one it is
+    #This will be adjusted to be a user input function from the frontend once we are deeper into our implementation ======================================
+    def is_exact(result):
+        name, result_year = get_info(result)
+        if name.lower() != title.lower():
+            return False
+        if year and result_year != year:
+            return False
+        return True
+
+    exact_movies = [r for r in results if r["media_type"] == "movie" and is_exact(r)]
+    exact_shows = [r for r in results if r["media_type"] == "tv" and is_exact(r)]
+
+    #Without a year, only ask if the movie and tv show came out in the same year
+    if exact_movies and exact_shows and not year:
+        if get_info(exact_movies[0])[1] != get_info(exact_shows[0])[1]:
+            exact_movies, exact_shows = [], []
+
+    if exact_movies and exact_shows:
+        movie_name, movie_year = get_info(exact_movies[0])
+        show_name, show_year = get_info(exact_shows[0])
+
+        print(f"\n{title} ({year or movie_year}) was found as both a movie and a tv show:")
+        print(f"1. Movie: {movie_name} ({movie_year})")
+        print(f"2. TV Show: {show_name} ({show_year})")
+
+        #Keep asking until a valid choice is given
+        choice = ""
+        while choice not in ("1", "2"):
+            choice = input("Is it a movie or tv show? Enter 1 or 2: ").strip()
+
+        best = exact_movies[0] if choice == "1" else exact_shows[0]
+
+    #If a year was given and the best match is not close to it, it is probably the wrong title
+    best_name, best_year = get_info(best)
+    if year and best_year and abs(best_year - year) > 1:
+        print(f"No close match for {title} ({year}). Best was {best_name} ({best_year}).")
+        return None
+
+    return best["id"], best["media_type"]
+
 #Get Movielends data if any?
 #Get TMDB entry data (GET Cast, GET Genres, GET Director, Get Keywords) using TMDB ID
 
-def get_tmdb_entry_data(tmdb_id):
+def get_tmdb_entry_data(tmdb_id, media_type="movie"):
     """
     Uses the TMDB_ID to get the details, genres, keywords, cast, and directors
+
+    media_type: "movie" or "tv" (defaults to movie)
     """
 
     params = {
@@ -120,7 +233,7 @@ def get_tmdb_entry_data(tmdb_id):
     }
 
     response = requests.get( #Send a get request to TMDB with the params
-        f"{TMDB_URL}/movie/{tmdb_id}",
+        f"{TMDB_URL}/{media_type}/{tmdb_id}",
         params=params
     )
 
@@ -137,6 +250,11 @@ def get_tmdb_entry_data(tmdb_id):
         ),
         None #If no director is found set None
     )
+
+    #Tv shows have a different director per episode so use the creator(s) instead
+    if media_type == "tv":
+        creators = [creator["name"] for creator in data.get("created_by", [])]
+        director = ", ".join(creators) if creators else None
 
     #Cast
     cast = [
@@ -156,20 +274,38 @@ def get_tmdb_entry_data(tmdb_id):
         for keyword in data.get("keywords", {}).get("keywords", []) #Get all the keywords.
     ]
 
+    #Tv shows keep their keywords under "results" instead of "keywords"
+    if media_type == "tv":
+        keywords = [
+            keyword["name"]
+            for keyword in data.get("keywords", {}).get("results", [])
+        ]
+
     # Production Countries
     production_countries = [
         (country["iso_3166_1"], country["name"]) #Keep the country code and the country name together
         for country in data.get("production_countries", []) #Get all the countries it was produced in.
     ]
 
+    #Tv shows use different names for the title, date and runtime
+    if media_type == "tv":
+        title = data.get("name")
+        release_date = data.get("first_air_date")
+        episode_runtimes = data.get("episode_run_time", []) #A list of episode lengths, can be empty
+        runtime = episode_runtimes[0] if episode_runtimes else None
+    else:
+        title = data.get("title")
+        release_date = data.get("release_date")
+        runtime = data.get("runtime")
+
     return {
         "tmdb_id": data["id"],
-        "media_type": "movie", #This function only pulls movies so it is always movie
-        "title": data.get("title"),
+        "media_type": media_type,
+        "title": title,
         "overview": data.get("overview"),
         "director": director,
-        "release_date": data.get("release_date"),
-        "runtime": data.get("runtime"),
+        "release_date": release_date,
+        "runtime": runtime,
         "original_language": data.get("original_language"),
         "poster_path": data.get("poster_path"),
         "backdrop_path": data.get("backdrop_path"),
@@ -477,15 +613,18 @@ def import_letterboxd_ratings(user_id, csv_path):
                 continue
 
             #Get TMDB ID
-            tmdb_id = get_movie_tmdb_id(title, year)
+            #Letterboxd can have tv shows too so search both movies and tv shows
+            match = get_tmdb_id_and_type(title, year)
 
-            if tmdb_id is None:
+            if match is None:
                 print(f"Could not find {title}.")
                 skipped += 1
                 continue
 
+            tmdb_id, media_type = match
+
             #Get movie metadata and add to database, if it is already in it the functions skip it.
-            movie = get_tmdb_entry_data(tmdb_id)
+            movie = get_tmdb_entry_data(tmdb_id, media_type)
             media_id = add_movie_to_db(movie)
 
             if media_id is None:

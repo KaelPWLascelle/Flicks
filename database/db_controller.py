@@ -1,6 +1,6 @@
 import sqlite3 #For the db
 import requests #Used to pull from website data and API's (TMDB, MovieLens)
-import os 
+import os
 import csv #For movie data import/export
 
 from pathlib import Path #For Writing to .env
@@ -65,7 +65,7 @@ TMDB_URL = "https://api.themoviedb.org/3"
 def get_movie_tmdb_id(title, year=None):
     """
     Search TMDB for a movie based on title and year (optional) and get the TMDB ID
-    
+
     TMDB will also respond with 0 to 20 respones. You cannot limit the count other than
     manually getting the count you want from the results.
 
@@ -82,7 +82,7 @@ def get_movie_tmdb_id(title, year=None):
     }
     if year: #If year param is passed then add it to the params
         params["year"] = year
-    
+
     response = requests.get(
         f"{TMDB_URL}/search/movie",
         params=params
@@ -156,16 +156,27 @@ def get_tmdb_entry_data(tmdb_id):
         for keyword in data.get("keywords", {}).get("keywords", []) #Get all the keywords.
     ]
 
+    # Production Countries
+    production_countries = [
+        (country["iso_3166_1"], country["name"]) #Keep the country code and the country name together
+        for country in data.get("production_countries", []) #Get all the countries it was produced in.
+    ]
+
     return {
         "tmdb_id": data["id"],
+        "media_type": "movie", #This function only pulls movies so it is always movie
         "title": data.get("title"),
         "overview": data.get("overview"),
         "director": director,
         "release_date": data.get("release_date"),
         "runtime": data.get("runtime"),
+        "original_language": data.get("original_language"),
+        "poster_path": data.get("poster_path"),
+        "backdrop_path": data.get("backdrop_path"),
         "genres": genres,
         "cast": cast,
-        "keywords": keywords
+        "keywords": keywords,
+        "production_countries": production_countries
     }
 
 #Add a movie to the db
@@ -176,7 +187,7 @@ def add_movie_to_db(movie):
     #If the db isn't made, make it.
     #Only thing to think of for the future is if the table gets edited somehow it may not be happy with the layout.
     #So potentially check that all tables are present.
-    if not Path("flicks.db").exists(): 
+    if not Path("flicks.db").exists():
         init_db()
 
     connection = sqlite3.connect("flicks.db") #Connect to the sql database
@@ -184,9 +195,10 @@ def add_movie_to_db(movie):
 
     try:
         #Check if movie already exists
+        #A movie and a tv show can share the same tmdb_id so the media_type has to be checked as well
         existing = connection.execute(
-            "SELECT media_id FROM Media WHERE tmdb_id = ?",
-            (movie["tmdb_id"],)
+            "SELECT media_id FROM Media WHERE tmdb_id = ? AND media_type = ?",
+            (movie["tmdb_id"], movie["media_type"])
         ).fetchone()
 
         if existing:
@@ -197,20 +209,28 @@ def add_movie_to_db(movie):
         cursor = connection.execute("""
             INSERT INTO Media (
                 tmdb_id,
+                media_type,
                 title,
                 overview,
                 director,
                 release_date,
-                runtime
+                runtime,
+                original_language,
+                poster_path,
+                backdrop_path
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             movie["tmdb_id"],
+            movie["media_type"],
             movie["title"],
             movie["overview"],
             movie["director"],
             movie["release_date"],
-            movie["runtime"]
+            movie["runtime"],
+            movie["original_language"],
+            movie["poster_path"],
+            movie["backdrop_path"]
         ))
 
         media_id = cursor.lastrowid
@@ -267,10 +287,24 @@ def add_movie_to_db(movie):
             ).fetchone()[0]
 
             connection.execute("""
-                INSERT OR IGNORE INTO "Cast"
+                INSERT OR IGNORE INTO MediaCast
                 (media_id, actor_id)
                 VALUES (?, ?)
             """, (media_id, actor_id))
+
+        #Insert production countries
+        for country_code, country_name in movie["production_countries"]:
+
+            connection.execute("""
+                INSERT OR IGNORE INTO ProductionCountries (country_code, country_name)
+                VALUES (?, ?)
+            """, (country_code, country_name))
+
+            connection.execute("""
+                INSERT OR IGNORE INTO MediaProductionCountries
+                (media_id, country_code)
+                VALUES (?, ?)
+            """, (media_id, country_code))
 
         connection.commit()
 
@@ -317,14 +351,15 @@ def add_one_movie():
 def add_user(username):
     '''
     Add a user to the database
-    
+
     username: User name the new user will use.
     The id for the user is automatically incrememnted in the database.
     '''
-    if not Path("flicks.db").exists(): 
+    if not Path("flicks.db").exists():
         init_db()
-    
+
     connection = sqlite3.connect("flicks.db")
+    connection.execute("PRAGMA foreign_keys = ON")
 
     cursor = connection.execute(
         """
@@ -346,7 +381,7 @@ def add_user(username):
 def rate_movie(user_id, media_id, rating):
     '''
     Lets the user rate a movie.
-    
+
     user_id: The id of the user rating the movie
     media_id: The movie id from the database
     rating: The rating of the movie (0.5 to 5, of 0.5 increments)
@@ -358,6 +393,7 @@ def rate_movie(user_id, media_id, rating):
 
     #Connect to the db
     connection = sqlite3.connect("flicks.db")
+    connection.execute("PRAGMA foreign_keys = ON")
 
     #Get the user and check to make sure the id is valid
     user = connection.execute(
@@ -369,7 +405,7 @@ def rate_movie(user_id, media_id, rating):
         print("User not found.")
         connection.close()
         return
-    
+
     #Get the movie and check to make sure the id is valid
     movie = connection.execute(
         "SELECT media_id FROM Media WHERE media_id = ?",
@@ -384,12 +420,12 @@ def rate_movie(user_id, media_id, rating):
     #Write the data into the database
     connection.execute(
         """
-        INSERT INTO UserRatings (user_id, media_id, watched, rating, timestamp)
+        INSERT INTO UserRatings (user_id, media_id, watched, rating, rated_at)
         VALUES (?, ?, ?, ?, ?)
         ON CONFLICT(user_id, media_id)
         DO UPDATE SET rating = excluded.rating,
                       watched = excluded.watched,
-                      timestamp = excluded.timestamp
+                      rated_at = excluded.rated_at
         """,
         (user_id, media_id, 1, rating, datetime.now().isoformat())
     )
@@ -399,7 +435,7 @@ def rate_movie(user_id, media_id, rating):
 
     print(f"Movie {media_id} rated {rating}/5 by user {user_id}.")
 
-#Command to import LetterBoxd ratings.csv 
+#Command to import LetterBoxd ratings.csv
 def import_letterboxd_ratings(user_id, csv_path):
     '''
     Allows users to import there letterboxd ratings.
@@ -458,17 +494,18 @@ def import_letterboxd_ratings(user_id, csv_path):
 
             #Add or update user rating
             connection = sqlite3.connect("flicks.db")
+            connection.execute("PRAGMA foreign_keys = ON")
 
             #Add it to the database
             connection.execute(
                 """
-                INSERT INTO UserRatings (user_id, media_id, watched, rating, timestamp)
+                INSERT INTO UserRatings (user_id, media_id, watched, rating, rated_at)
                 VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT(user_id, media_id)
                 DO UPDATE SET
                     watched = excluded.watched,
                     rating = excluded.rating,
-                    timestamp = excluded.timestamp
+                    rated_at = excluded.rated_at
                 """,
                 (user_id, media_id, 1, rating, watched_date)
             )

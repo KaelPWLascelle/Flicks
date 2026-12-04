@@ -16,6 +16,8 @@ CREATE TABLE Media (
     original_language TEXT,
     poster_path TEXT,
     backdrop_path TEXT,
+    vote_average REAL,
+    vote_count INTEGER,
 
     UNIQUE (tmdb_id, media_type)
 );

@@ -309,6 +309,8 @@ def get_tmdb_entry_data(tmdb_id, media_type="movie"):
         "original_language": data.get("original_language"),
         "poster_path": data.get("poster_path"),
         "backdrop_path": data.get("backdrop_path"),
+        "vote_average": data.get("vote_average"), #TMDB user score out of 10
+        "vote_count": data.get("vote_count"), #How many TMDB users voted
         "genres": genres,
         "cast": cast,
         "keywords": keywords,
@@ -353,9 +355,11 @@ def add_movie_to_db(movie):
                 runtime,
                 original_language,
                 poster_path,
-                backdrop_path
+                backdrop_path,
+                vote_average,
+                vote_count
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             movie["tmdb_id"],
             movie["media_type"],
@@ -366,7 +370,9 @@ def add_movie_to_db(movie):
             movie["runtime"],
             movie["original_language"],
             movie["poster_path"],
-            movie["backdrop_path"]
+            movie["backdrop_path"],
+            movie["vote_average"],
+            movie["vote_count"]
         ))
 
         media_id = cursor.lastrowid
@@ -715,6 +721,8 @@ def test_get_top_500_movies():
 
     print(f"\nFinished! Imported {imported} movies.")
 
+
+#Still need commands to add tv show episodes into the database and need a command to rate a tv show episode (or just do the entire show?)
 
 if __name__ == "__main__":
     user = str(input("Enter username: "))

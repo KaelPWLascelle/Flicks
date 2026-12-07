@@ -62,6 +62,7 @@ def get_api_key():
 
 TMDB_URL = "https://api.themoviedb.org/3"
 
+#This is being replaced with get_tmdb_id_and_type, currently only used for add_one_movie
 def get_movie_tmdb_id(title, year=None):
     """
     Search TMDB for a movie based on title and year (optional) and get the TMDB ID
@@ -318,7 +319,7 @@ def get_tmdb_entry_data(tmdb_id, media_type="movie"):
     }
 
 #Add a movie to the db
-def add_movie_to_db(movie):
+def add_media_to_db(media):
     """
     Put the movie data into the database.
     """
@@ -336,11 +337,11 @@ def add_movie_to_db(movie):
         #A movie and a tv show can share the same tmdb_id so the media_type has to be checked as well
         existing = connection.execute(
             "SELECT media_id FROM Media WHERE tmdb_id = ? AND media_type = ?",
-            (movie["tmdb_id"], movie["media_type"])
+            (media["tmdb_id"], media["media_type"])
         ).fetchone()
 
         if existing:
-            print("Movie already exists in database.")
+            print("Media already exists in database.")
             return existing[0]
 
         #Insert movie
@@ -361,24 +362,24 @@ def add_movie_to_db(movie):
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
-            movie["tmdb_id"],
-            movie["media_type"],
-            movie["title"],
-            movie["overview"],
-            movie["director"],
-            movie["release_date"],
-            movie["runtime"],
-            movie["original_language"],
-            movie["poster_path"],
-            movie["backdrop_path"],
-            movie["vote_average"],
-            movie["vote_count"]
+            media["tmdb_id"],
+            media["media_type"],
+            media["title"],
+            media["overview"],
+            media["director"],
+            media["release_date"],
+            media["runtime"],
+            media["original_language"],
+            media["poster_path"],
+            media["backdrop_path"],
+            media["vote_average"],
+            media["vote_count"]
         ))
 
         media_id = cursor.lastrowid
 
         #Insert genres
-        for genre in movie["genres"]:
+        for genre in media["genres"]:
 
             connection.execute("""
                 INSERT OR IGNORE INTO Genres (genre_name)
@@ -397,7 +398,7 @@ def add_movie_to_db(movie):
             """, (media_id, genre_id))
 
         #Insert keywords
-        for keyword in movie["keywords"]:
+        for keyword in media["keywords"]:
 
             connection.execute("""
                 INSERT OR IGNORE INTO Keywords (keyword)
@@ -416,7 +417,7 @@ def add_movie_to_db(movie):
             """, (media_id, keyword_id))
 
         #Insert cast
-        for actor in movie["cast"]:
+        for actor in media["cast"]:
 
             connection.execute("""
                 INSERT OR IGNORE INTO Actors (actor_name)
@@ -435,7 +436,7 @@ def add_movie_to_db(movie):
             """, (media_id, actor_id))
 
         #Insert production countries
-        for country_code, country_name in movie["production_countries"]:
+        for country_code, country_name in media["production_countries"]:
 
             connection.execute("""
                 INSERT OR IGNORE INTO ProductionCountries (country_code, country_name)
@@ -450,7 +451,7 @@ def add_movie_to_db(movie):
 
         connection.commit()
 
-        print(f"Successfully added {movie['title']}!")
+        print(f"Successfully added {media['title']}!")
         print(f"Internal Movie ID: {media_id}")
 
         return media_id
@@ -462,7 +463,7 @@ def add_movie_to_db(movie):
     finally:
         connection.close()
 
-#Test Command to get 1 new movie at a time, Once the project is built up should just call the add_movie_to_db directly.
+#Test Command to get 1 new movie at a time, Once the project is built up should just call the add_media_to_db directly.
 def add_one_movie():
     """
     Test command to search for a new movie and then add it to the DB.
@@ -486,7 +487,7 @@ def add_one_movie():
 
     movie = get_tmdb_entry_data(tmdb_id)
 
-    return add_movie_to_db(movie)
+    return add_media_to_db(movie)
 
 
 #Command to add a new user
@@ -630,8 +631,8 @@ def import_letterboxd_ratings(user_id, csv_path):
             tmdb_id, media_type = match
 
             #Get movie metadata and add to database, if it is already in it the functions skip it.
-            movie = get_tmdb_entry_data(tmdb_id, media_type)
-            media_id = add_movie_to_db(movie)
+            media = get_tmdb_entry_data(tmdb_id, media_type)
+            media_id = add_media_to_db(media)
 
             if media_id is None:
                 skipped += 1
@@ -704,7 +705,7 @@ def test_get_top_500_movies():
                 movie_data = get_tmdb_entry_data(movie["id"])
 
                 # Add movie and its associated data to SQLite
-                add_movie_to_db(movie_data)
+                add_media_to_db(movie_data)
 
                 imported += 1
 
@@ -713,16 +714,17 @@ def test_get_top_500_movies():
             except Exception as e:
                 print(f"Failed to import {movie.get('title')}: {e}")
 
-            if imported >= 1000:
+            if imported >= 100:
                 break
 
-        if imported >= 1000:
+        if imported >= 100:
             break
 
     print(f"\nFinished! Imported {imported} movies.")
 
 
 #Still need commands to add tv show episodes into the database and need a command to rate a tv show episode (or just do the entire show?)
+#Should probably add a table to the database which describes how a movie was added to the database, that way we can do a pull on TMDB to check for new media, if a show was already impoted from TMDB then we stop the check as we would have gotten to that part of the new tab already before.
 
 if __name__ == "__main__":
     user = str(input("Enter username: "))

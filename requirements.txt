@@ -1,5 +1,6 @@
 # Packages the Flicks backend needs to run.
 # "~=" accepts newer minor and patch releases but not the next major version,
 # which is where breaking changes usually land.
-requests~=2.32        # HTTP requests to TMDB
+requests~=2.32        # HTTP requests to TMDB and dataset downloads
 python-dotenv~=1.0    # reads the TMDB API key from .env
+numpy~=2.3            # arrays for large rating datasets

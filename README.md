@@ -14,7 +14,7 @@ University, supervised by Dr. Changcheng Huang.
 
 ## Backend
 
-Needs Python 3.11 or newer.
+Needs Python 3.12 or newer.
 
 ```sh
 python3 -m venv .venv
@@ -32,7 +32,9 @@ The database controller needs a TMDB API key in `.env` (`TMDB_API_KEY=...`); see
 python -m recommender.evaluation
 ```
 
-The first run downloads MovieLens latest-small (about 1 MB) into `data/`, which git ignores:
+The first run downloads MovieLens latest-small (about 1 MB) into `data/`, which git ignores.
+`--dataset 32m` uses MovieLens 32M instead (239 MB download; the first run then reads it
+into a cache, which takes a few minutes, and later runs take seconds).
 MovieLens may not be redistributed. It must be cited in any report that uses it:
 F. M. Harper and J. A. Konstan, "The MovieLens Datasets: History and Context," ACM TiiS 5(4), 2015.
 

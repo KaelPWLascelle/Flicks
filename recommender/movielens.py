@@ -1,7 +1,10 @@
-"""The MovieLens "latest-small" dataset: 100,836 ratings of 9,742 films by 610 users.
+"""MovieLens rating datasets from GroupLens, used to evaluate recommenders offline.
 
-Used to evaluate recommenders offline. MovieLens is for non-commercial research, must be cited,
-and may not be redistributed, so it is downloaded rather than committed:
+- small ("latest-small"): 100,836 ratings of 9,742 films by 610 users, up to 2018. 1 MB.
+- 32m: 32,000,204 ratings of 87,585 films by 200,948 users, up to October 2023. 239 MB.
+
+MovieLens is for non-commercial research, must be cited, and may not be redistributed, so it is
+downloaded rather than committed:
 
 F. M. Harper and J. A. Konstan, "The MovieLens Datasets: History and Context,"
 ACM Transactions on Interactive Intelligent Systems, vol. 5, no. 4, 2015.
@@ -12,49 +15,90 @@ import csv
 import hashlib
 import io
 import zipfile
+from array import array
+from contextlib import contextmanager
 from pathlib import Path
 from typing import NamedTuple
 
+import numpy as np
 import requests
 
-URL = "https://files.grouplens.org/datasets/movielens/ml-latest-small.zip"
-# GroupLens' published checksum. The archive has not changed since 2019, so a different
-# checksum means a different (or corrupted) dataset and every result would change with it.
-MD5 = "31a303aabbc519bd33d025e44d6c2570"
 DATA_FOLDER = Path(__file__).resolve().parent.parent / "data"
 
 
-class Rating(NamedTuple):
-    user: int
-    movie: int
-    stars: float  # 0.5 to 5 in half stars, the same scale as Flicks
+class Dataset(NamedTuple):
+    name: str  # the archive's name, and the folder inside it
+    md5: str  # GroupLens' published checksum; a different one means different results
 
 
-def download(folder: Path = DATA_FOLDER) -> Path:
-    """Download and unpack the dataset into folder/ml-latest-small, unless it is already there."""
-    target = folder / "ml-latest-small"
-    if (target / "ratings.csv").exists():
-        return target
-
-    print(f"Downloading MovieLens (about 1 MB) from {URL}")
-    response = requests.get(URL, timeout=60)
-    response.raise_for_status()
-    if hashlib.md5(response.content).hexdigest() != MD5:
-        raise ValueError("The MovieLens download does not match its published checksum.")
-
-    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
-        archive.extractall(folder)
-    return target
+DATASETS = {
+    "small": Dataset("ml-latest-small", "31a303aabbc519bd33d025e44d6c2570"),
+    "32m": Dataset("ml-32m", "d472be332d4daa821edc399621853b57"),
+}
 
 
-def load_ratings(folder: Path) -> list[Rating]:
-    with open(folder / "ratings.csv", newline="", encoding="utf-8") as file:
-        return [
-            Rating(int(row["userId"]), int(row["movieId"]), float(row["rating"]))
-            for row in csv.DictReader(file)
-        ]
+class Ratings(NamedTuple):
+    """One entry per rating, sorted by user. NumPy arrays: 32M ratings take about 400 MB."""
+
+    users: np.ndarray  # int32
+    movies: np.ndarray  # int32
+    stars: np.ndarray  # float32, 0.5 to 5 in half stars, the same scale as Flicks
 
 
-def load_movie_ids(folder: Path) -> list[int]:
-    with open(folder / "movies.csv", newline="", encoding="utf-8") as file:
-        return [int(row["movieId"]) for row in csv.DictReader(file)]
+def download(dataset: Dataset, folder: Path = DATA_FOLDER) -> Path:
+    """Download the dataset's archive into `folder`, unless it is already there."""
+    archive = folder / f"{dataset.name}.zip"
+    if archive.exists():
+        return archive
+
+    url = f"https://files.grouplens.org/datasets/movielens/{dataset.name}.zip"
+    print(f"Downloading {url}")
+    folder.mkdir(parents=True, exist_ok=True)
+    partial = archive.with_suffix(".part")
+    checksum = hashlib.md5()
+    # Streamed to disk in pieces, so a large archive never has to fit in memory.
+    with requests.get(url, stream=True, timeout=60) as response, open(partial, "wb") as file:
+        response.raise_for_status()
+        for piece in response.iter_content(chunk_size=1 << 20):
+            checksum.update(piece)
+            file.write(piece)
+
+    if checksum.hexdigest() != dataset.md5:
+        partial.unlink()
+        raise ValueError(f"The {dataset.name} download does not match its published checksum.")
+    partial.rename(archive)
+    return archive
+
+
+def load_ratings(dataset: Dataset, folder: Path = DATA_FOLDER) -> Ratings:
+    """Read the ratings from the archive once, then from a cache of NumPy arrays (seconds)."""
+    cache = folder / f"{dataset.name}-ratings.npz"
+    if not cache.exists():
+        users, movies, stars = array("i"), array("i"), array("f")
+        with _open_csv(dataset, folder, "ratings.csv") as rows:
+            for user, movie, rating, _timestamp in rows:
+                users.append(int(user))
+                movies.append(int(movie))
+                stars.append(float(rating))
+        # Written under another name first, so an interrupted run never leaves a broken cache.
+        partial = cache.with_suffix(".part.npz")
+        np.savez(partial, users=users, movies=movies, stars=stars)
+        partial.rename(cache)
+
+    with np.load(cache) as data:
+        return Ratings(data["users"], data["movies"], data["stars"])
+
+
+def load_movie_ids(dataset: Dataset, folder: Path = DATA_FOLDER) -> list[int]:
+    with _open_csv(dataset, folder, "movies.csv") as rows:
+        return [int(row[0]) for row in rows]
+
+
+@contextmanager
+def _open_csv(dataset: Dataset, folder: Path, filename: str):
+    """Rows of one CSV file, read straight from the archive without unzipping; header skipped."""
+    with zipfile.ZipFile(download(dataset, folder)) as archive:
+        with archive.open(f"{dataset.name}/{filename}") as file:
+            rows = csv.reader(io.TextIOWrapper(file, encoding="utf-8", newline=""))
+            next(rows)
+            yield rows

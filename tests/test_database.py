@@ -6,6 +6,7 @@ so they run offline and leave no files behind.
 
 import shutil
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -47,14 +48,18 @@ def fake_media(**changes):
     return media
 
 
+def connect():
+    # `with sqlite3.connect(...)` only commits; closing() also closes the file,
+    # which Windows needs before the temporary folder can be deleted.
+    return closing(sqlite3.connect("flicks.db"))
+
+
 def query(sql, params=()):
-    connection = sqlite3.connect("flicks.db")
-    rows = connection.execute(sql, params).fetchall()
-    connection.close()
-    return rows
+    with connect() as connection:
+        return connection.execute(sql, params).fetchall()
 
 
-def test_init_db_creates_every_table():
+def test_init_db_creates_the_core_tables():
     db_controller.init_db()
 
     tables = {name for (name,) in query("SELECT name FROM sqlite_master WHERE type = 'table'")}
@@ -95,10 +100,8 @@ def test_the_schema_refuses_a_rating_off_the_half_star_scale():
     user = db_controller.add_user("kael")
     media = db_controller.add_media_to_db(fake_media())
 
-    connection = sqlite3.connect("flicks.db")
-    with pytest.raises(sqlite3.IntegrityError):
+    with connect() as connection, pytest.raises(sqlite3.IntegrityError):
         connection.execute(
             "INSERT INTO UserRatings (user_id, media_id, rating) VALUES (?, ?, ?)",
             (user, media, 3.3),
         )
-    connection.close()

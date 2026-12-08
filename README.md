@@ -13,7 +13,7 @@ University, supervised by Dr. Changcheng Huang.
 
 ## Backend
 
-Needs Python 3.10 or newer.
+Needs Python 3.11 or newer.
 
 ```sh
 python3 -m venv .venv

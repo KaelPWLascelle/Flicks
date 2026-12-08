@@ -680,7 +680,7 @@ def test_get_top_500_movies():
     imported = 0
 
     #TMDB returns up to 20 movies per page
-    for page in range(1, 40):
+    for page in range(1, 200):
 
         response = requests.get(
             f"{TMDB_URL}/movie/popular",
@@ -714,10 +714,10 @@ def test_get_top_500_movies():
             except Exception as e:
                 print(f"Failed to import {movie.get('title')}: {e}")
 
-            if imported >= 100:
+            if imported >= 4000:
                 break
 
-        if imported >= 100:
+        if imported >= 4000:
             break
 
     print(f"\nFinished! Imported {imported} movies.")

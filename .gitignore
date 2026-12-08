@@ -9,3 +9,11 @@ ratings.csv
 #temp files
 tempCodeRunnerFile.py
 *.pyc
+
+#Python
+__pycache__/
+.venv/
+.pytest_cache/
+
+#macOS
+.DS_Store

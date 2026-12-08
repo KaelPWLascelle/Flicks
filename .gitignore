@@ -17,3 +17,6 @@ __pycache__/
 
 #macOS
 .DS_Store
+
+#Downloaded datasets (MovieLens may not be redistributed)
+data/

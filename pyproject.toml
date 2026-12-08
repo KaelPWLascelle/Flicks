@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
 # Tests live in tests/.
 testpaths = ["tests"]
-# Lets a test write `import db_controller` even though it lives in database/.
-pythonpath = ["database"]
+# Lets tests import `recommender` from the repo root and `db_controller` from database/.
+pythonpath = [".", "database"]

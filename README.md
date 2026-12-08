@@ -1,0 +1,40 @@
+# Flicks
+
+A video player with a local, private movie recommendation system. SYSC 4907 capstone, Carleton
+University, supervised by Dr. Changcheng Huang.
+
+## Layout
+
+| Folder | What it holds |
+|---|---|
+| `database/` | The SQLite schema (`flicks.sql`) and the database controller (TMDB lookups, users, ratings, Letterboxd import) |
+| `web/` | The React and TypeScript front end |
+| `tests/` | Backend tests (pytest) |
+
+## Backend
+
+Needs Python 3.10 or newer.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+pytest
+```
+
+The database controller needs a TMDB API key in `.env` (`TMDB_API_KEY=...`); see
+`set_api_key` in `database/db_controller.py`. The tests do not need one.
+
+## Front end
+
+```sh
+cd web
+npm install
+npm run dev
+```
+
+## Working on the repo
+
+- `main` is the shared branch. Work on your own branch and open a pull request into `main`.
+- CI runs the backend tests on Linux, Windows and macOS, and lints and builds the front end.
+  Merge only when it passes.

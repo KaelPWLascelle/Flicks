@@ -1,0 +1,3 @@
+# Packages the Flicks backend needs to run.
+requests>=2.31        # HTTP requests to TMDB
+python-dotenv>=1.0    # reads the TMDB API key from .env

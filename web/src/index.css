@@ -1,14 +1,24 @@
 :root {
-  --bg: #0f1014;            /* page background */
-  --surface: #1b1d23;       /* cards, inputs, panels */
-  --surface-hover: #262931; /* surfaces when hovered */
-  --border: #2e313a;        /* thin lines around things */
-  --text: #f2f2f4;          /* main text */
-  --text-muted: #a3a6b0;    /* secondary text */
-  --accent: #f5b942;        /* main highlight colour */
-  --accent-text: #1a1300;   /* text on top of the accent */
-  --radius: 10px;           /* how round corners are */
-  --gap: 16px;              /* standard spacing */
+  --bg: #0f1014;
+  /* page background */
+  --surface: #1b1d23;
+  /* cards, inputs, panels */
+  --surface-hover: #262931;
+  /* surfaces when hovered */
+  --border: #2e313a;
+  /* thin lines around things */
+  --text: #f2f2f4;
+  /* main text */
+  --text-muted: #a3a6b0;
+  /* secondary text */
+  --accent: #f5b942;
+  /* main highlight colour */
+  --accent-text: #1a1300;
+  /* text on top of the accent */
+  --radius: 10px;
+  /* how round corners are */
+  --gap: 16px;
+  /* standard spacing */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -89,6 +99,52 @@ input:focus-visible {
   background: var(--accent);
   color: var(--accent-text);
   border-color: var(--accent);
+}
+
+/* ---------- Star rating ---------- */
+.rating-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.stars {
+  display: inline-flex;
+  min-height: 44px;
+  /* touch target */
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+  /* dragging across the stars doesn't scroll the page */
+  user-select: none;
+  border-radius: var(--radius);
+}
+
+.stars:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.star {
+  width: 40px;
+  height: 40px;
+  display: block;
+}
+
+.star-empty {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.star-full {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }
 
 .back {
@@ -406,6 +462,7 @@ input:focus-visible {
     opacity: 0;
     transform: translateX(6px);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -560,6 +617,7 @@ input:focus-visible {
     opacity: 0;
     transform: translateX(-60vw);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -571,6 +629,7 @@ input:focus-visible {
     opacity: 0;
     transform: scaleX(0);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -583,6 +642,7 @@ input:focus-visible {
     transform: translateX(-40px);
     clip-path: inset(0 100% 0 0);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -596,6 +656,7 @@ input:focus-visible {
     opacity: 1;
     transform: none;
   }
+
   to {
     opacity: 0;
     transform: scale(1.08);
@@ -608,6 +669,7 @@ input:focus-visible {
     opacity: 0;
     transform: translateY(-16px) scale(0.9);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -619,6 +681,7 @@ input:focus-visible {
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -630,6 +693,7 @@ input:focus-visible {
     opacity: 0;
     transform: scale(0.8);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -648,43 +712,83 @@ input:focus-visible {
    with no sliding, bouncing or scaling. */
 @media (prefers-reduced-motion: reduce) {
   @keyframes drop-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
   }
 
   @keyframes fade-up {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
   }
 
   @keyframes pop {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
   }
 
   @keyframes speed-line {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
   }
 
   @keyframes frame-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
   }
 
   @keyframes streak {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
   }
 
   @keyframes word-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
   }
 
   @keyframes intro-out {
-    from { opacity: 1; }
-    to { opacity: 0; }
+    from {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0;
+    }
   }
 
   * {

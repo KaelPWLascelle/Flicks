@@ -59,3 +59,7 @@ export function avatarColor(id: number): string {
   const hue = (id * 137) % 360;
   return `hsl(${hue}, 40%, 32%)`;
 }
+// Star ratings for display: 4.5 -> "4½", 3 -> "3"
+export function formatRating(rating: number): string {
+  return Number.isInteger(rating) ? `${rating}` : `${Math.floor(rating)}½`;
+}

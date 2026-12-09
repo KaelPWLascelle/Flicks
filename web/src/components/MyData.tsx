@@ -1,4 +1,5 @@
 import type { Movie } from "../data/fakeMovies";
+import { formatRating } from "../utils";
 
 type Props = {
   profileName: string;
@@ -15,8 +16,10 @@ export default function MyData({
   onClearRatings,
   onClearHistory,
 }: Props) {
-  const liked = movies.filter((m) => m.rating === 1);
-  const notForMe = movies.filter((m) => m.rating === -1);
+  // Highest rated first.
+  const rated = movies
+    .filter((m) => m.rating !== null)
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
   const history = movies.filter((m) => m.position_seconds > 0);
 
   function exportData() {
@@ -61,24 +64,15 @@ export default function MyData({
         Everything here is stored only on this computer, for the profile {profileName}.
       </p>
 
-      <h2>Liked ({liked.length})</h2>
-      {liked.length === 0 ? (
+      <h2>Ratings ({rated.length})</h2>
+      {rated.length === 0 ? (
         <p className="meta">Nothing yet.</p>
       ) : (
         <ul>
-          {liked.map((m) => (
-            <li key={m.movielens_id}>{m.title}</li>
-          ))}
-        </ul>
-      )}
-
-      <h2>Not for me ({notForMe.length})</h2>
-      {notForMe.length === 0 ? (
-        <p className="meta">Nothing yet.</p>
-      ) : (
-        <ul>
-          {notForMe.map((m) => (
-            <li key={m.movielens_id}>{m.title}</li>
+          {rated.map((m) => (
+            <li key={m.movielens_id}>
+              {m.title} <span className="meta">· ★ {formatRating(m.rating!)}</span>
+            </li>
           ))}
         </ul>
       )}

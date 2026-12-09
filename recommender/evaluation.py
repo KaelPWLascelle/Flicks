@@ -1,6 +1,6 @@
 """Offline evaluation of recommenders on MovieLens, by leave-one-out (NFR-03).
 
-    python -m recommender.evaluation [--dataset small|32m] [--users N]
+    python -m recommender.evaluation [--dataset small|32m] [--users N] [--development]
 
 - Users who liked at least MIN_LIKES films (LIKE stars or more) are evaluated. For each, one liked
   film is hidden, picked at random with a fixed seed. The recommender scores films from the user's
@@ -12,7 +12,8 @@
 - Hit rate@10 is the share of users whose hidden film makes the top 10. NDCG@10 also rewards a
   higher place: 1/log2(place + 1) inside the top 10, 0 below it.
 - No leakage: models are built from the ratings minus every hidden one.
-- Users with an even ID are for development (tuning a model); results are reported on odd IDs.
+- Users with an even ID are for development (tuning a model; --development reports on them).
+  Results are reported on odd IDs, which no setting was chosen on.
 - On MovieLens 32M, a fixed random sample of users from each half is evaluated (2,000 by
   default, enough for a hit rate within about ±0.015). Every user is evaluated on the small
   dataset, which has fewer than the sample.
@@ -26,7 +27,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from recommender import movielens
+from recommender import collaborative, movielens
 from recommender.movielens import Ratings
 
 LIKE = 4.0
@@ -154,22 +155,31 @@ def main():
     parser.add_argument(
         "--users", type=int, default=2000, help="users to sample per half (default: %(default)s)"
     )
+    parser.add_argument(
+        "--development", action="store_true", help="report on development users, for tuning"
+    )
     args = parser.parse_args()
     dataset = movielens.DATASETS[args.dataset]
 
     ratings = movielens.load_ratings(dataset)
     movies = np.array(sorted(movielens.load_movie_ids(dataset)))
-    _, test, training = split(ratings, users_per_half=args.users)
+    development, test, training = split(ratings, users_per_half=args.users)
+    cases, kind = (development, "Development") if args.development else (test, "Test")
     del ratings  # free the full copy; the training copy is all the models need
-    models = {"random": no_preference(movies), "popularity": popularity(training, movies)}
+    neighbours = collaborative.build_neighbours(training, movies)
+    models = {
+        "random": no_preference(movies),
+        "popularity": popularity(training, movies),
+        "collaborative": collaborative.collaborative(neighbours, movies),
+    }
 
-    print(f"Test users: {len(test)}. Films: {len(movies)}.\n")
-    print(f"{'Model':<12} {'Hit rate@10 (95% interval)':<28} {'NDCG@10':<9} Sampled hit rate@10")
+    print(f"{kind} users: {len(cases)}. Films: {len(movies)}.\n")
+    print(f"{'Model':<14} {'Hit rate@10 (95% interval)':<28} {'NDCG@10':<9} Sampled hit rate@10")
     for name, scorer in models.items():
-        result = evaluate(test, scorer, movies)
+        result = evaluate(cases, scorer, movies)
         low, high = result["hit_rate_95"]
         print(
-            f"{name:<12} {result['hit_rate']:.3f} ({low:.3f} to {high:.3f}){'':<6} "
+            f"{name:<14} {result['hit_rate']:.3f} ({low:.3f} to {high:.3f}){'':<6} "
             f"{result['ndcg']:<9.3f} {result['sampled_hit_rate']:.3f}"
         )
 

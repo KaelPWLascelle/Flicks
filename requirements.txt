@@ -4,3 +4,4 @@
 requests~=2.32        # HTTP requests to TMDB and dataset downloads
 python-dotenv~=1.0    # reads the TMDB API key from .env
 numpy~=2.3            # arrays for large rating datasets
+scipy~=1.16           # sparse matrices for collaborative filtering

@@ -27,8 +27,14 @@ Run on December 9, 2026. Random scores about 0 (see [baselines.md](baselines.md)
 - It only scores films that one of the user's rated films has as a neighbour; every other film
   scores 0. Combining it with the content model and popularity is
   the next step.
-- Cost on an 8 GB M2: building the 32M neighbours and scoring 2,000 users took 3.5 minutes,
-  with a peak memory footprint of 2.9 GB. latest-small takes 2 seconds.
+- Coverage: 96% of 32M's films (99.7% of latest-small's) have neighbours.
+
+## Speed and memory (8 GB Apple M2)
+
+- Top 10 for a user with 40 ratings, over all 87,585 films of 32M: **2.6 ms** median, 3.6 ms
+  at the 95th percentile (200 test users, their first 40 ratings each).
+- Building the 32M neighbours takes about 4 minutes, once; a whole evaluation run takes 3.5
+  minutes with a peak memory footprint of 2.9 GB. latest-small takes 2 seconds.
 
 ## Settings, chosen on development users (even IDs)
 

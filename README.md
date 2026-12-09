@@ -9,6 +9,7 @@ University, supervised by Dr. Changcheng Huang.
 |---|---|
 | `database/` | The SQLite schema (`flicks.sql`) and the database controller (TMDB lookups, users, ratings, Letterboxd import) |
 | `recommender/` | Recommendation models and their offline evaluation on MovieLens |
+| `docs/results/` | Short write-ups of evaluation results, with the commands that reproduce them |
 | `web/` | The React and TypeScript front end |
 | `tests/` | Backend tests (pytest) |
 

@@ -1,11 +1,12 @@
 import type { Movie } from "../data/fakeMovies";
 import { formatRuntime, placeholderColor } from "../utils";
+import StarRating from "./StarRating";
 
 type Props = {
   movie: Movie;
   onBack: () => void;
   onPlay: () => void;
-  onRate: (rating: 1 | -1 | null) => void;
+  onRate: (rating: number | null) => void;
 };
 
 export default function MovieDetails({ movie, onBack, onPlay, onRate }: Props) {
@@ -40,21 +41,13 @@ export default function MovieDetails({ movie, onBack, onPlay, onRate }: Props) {
             <p className="meta">No video file for this movie yet.</p>
           )}
 
-          <div className="rate">
-            <button
-              className={movie.rating === 1 ? "rate-btn active" : "rate-btn"}
-              aria-pressed={movie.rating === 1}
-              onClick={() => onRate(movie.rating === 1 ? null : 1)}
-            >
-              Like
-            </button>
-            <button
-              className={movie.rating === -1 ? "rate-btn active" : "rate-btn"}
-              aria-pressed={movie.rating === -1}
-              onClick={() => onRate(movie.rating === -1 ? null : -1)}
-            >
-              Not for me
-            </button>
+          <div className="rating-row">
+            <StarRating value={movie.rating} onChange={onRate} />
+            {movie.rating !== null && (
+              <button className="rate-btn" onClick={() => onRate(null)}>
+                Clear rating
+              </button>
+            )}
           </div>
         </div>
       </div>

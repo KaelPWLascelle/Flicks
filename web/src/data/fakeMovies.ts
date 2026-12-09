@@ -11,7 +11,7 @@ export type Movie = {
   playable: boolean; // not in the database yet
   video: string | null; // path to the file, not in the database yet
   position_seconds: number; // not in the database yet
-  rating: 1 | -1 | null; // 1 = like, -1 = not for me, null = not rated
+  rating: number | null; // 0.5 to 5 stars in half-star steps, null = not rated
   reason: string; // will come from the recommendation API later
 };
 
@@ -62,7 +62,7 @@ export const fakeMovies: Movie[] = [
     playable: false,
     video: null,
     position_seconds: 0,
-    rating: 1,
+    rating: 4.5,
     reason: "You rated similar comedies highly",
   },
   {
@@ -78,7 +78,7 @@ export const fakeMovies: Movie[] = [
     playable: false,
     video: null,
     position_seconds: 0,
-    rating: -1,
+    rating: 2,
     reason: "Something a little different",
   },
   {

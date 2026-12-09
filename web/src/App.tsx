@@ -13,7 +13,7 @@ import Intro from "./components/Intro";
 import type { ProfileFields } from "./components/ProfileForm";
 
 // Bump this when you change the fake data, so browsers drop their old saved copy.
-const DATA_VERSION = 1;
+const DATA_VERSION = 2; // 2: ratings changed from like/dislike to 0.5-5 stars
 
 // A new profile starts with no ratings and nothing in progress.
 const freshMovies: Movie[] = fakeMovies.map((m) => ({
@@ -90,7 +90,7 @@ export default function App() {
     );
   }
 
-  function rate(id: number, rating: 1 | -1 | null) {
+  function rate(id: number, rating: number | null) {
     updateMovies((prev) =>
       prev.map((m) => (m.movielens_id === id ? { ...m, rating } : m))
     );

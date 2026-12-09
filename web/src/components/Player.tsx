@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Movie } from "../data/fakeMovies";
+import StarRating from "./StarRating";
 
 type Props = {
   movie: Movie;
   onClose: () => void;
   onProgress: (seconds: number) => void;
-  onRate: (rating: 1 | -1 | null) => void;
+  onRate: (rating: number | null) => void;
 };
 
 export default function Player({ movie, onClose, onProgress, onRate }: Props) {
@@ -77,16 +78,11 @@ export default function Player({ movie, onClose, onProgress, onRate }: Props) {
 
       {ended && (
         <div className="end-prompt">
-          <p>Did you like {movie.title}?</p>
+          <p>How would you rate {movie.title}?</p>
+          <StarRating value={movie.rating} onChange={onRate} />
           <div className="rate">
-            <button className="rate-btn" onClick={() => { onRate(1); onClose(); }}>
-              Like
-            </button>
-            <button className="rate-btn" onClick={() => { onRate(-1); onClose(); }}>
-              Not for me
-            </button>
-            <button className="rate-btn" onClick={onClose}>
-              Skip
+            <button className={movie.rating === null ? "rate-btn" : "play"} onClick={onClose}>
+              {movie.rating === null ? "Skip" : "Done"}
             </button>
           </div>
         </div>

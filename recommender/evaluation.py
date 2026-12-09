@@ -1,6 +1,6 @@
 """Offline evaluation of recommenders on MovieLens, by leave-one-out (NFR-03).
 
-    python -m recommender.evaluation [--data FOLDER]
+    python -m recommender.evaluation [--dataset small|32m] [--users N]
 
 - Users who liked at least MIN_LIKES films (LIKE stars or more) are evaluated. For each, one liked
   film is hidden, picked at random with a fixed seed. The recommender scores films from the user's
@@ -13,18 +13,21 @@
   higher place: 1/log2(place + 1) inside the top 10, 0 below it.
 - No leakage: models are built from the ratings minus every hidden one.
 - Users with an even ID are for development (tuning a model); results are reported on odd IDs.
+- On MovieLens 32M, a fixed random sample of users from each half is evaluated (2,000 by
+  default, enough for a hit rate within about ±0.015). Every user is evaluated on the small
+  dataset, which has fewer than the sample.
 """
 
 import argparse
 import math
 import random
-from collections import Counter, defaultdict
 from collections.abc import Callable
-from pathlib import Path
 from typing import NamedTuple
 
+import numpy as np
+
 from recommender import movielens
-from recommender.movielens import Rating
+from recommender.movielens import Ratings
 
 LIKE = 4.0
 MIN_LIKES = 5
@@ -32,9 +35,10 @@ TOP = 10
 SAMPLED = 100
 SEED = 4907
 
-# A recommender takes one user's ratings ({movie: stars}) and returns {movie: score}, higher
-# meaning more recommended. Films it leaves out score 0.
-Scorer = Callable[[dict[int, float]], dict[int, float]]
+# A recommender takes one user's ratings ({movie: stars}) and returns one score per film in the
+# catalogue (the sorted array of movie IDs), higher meaning more recommended. Returning an array
+# lets the harness rank 87,585 films with a few array comparisons instead of a Python loop.
+Scorer = Callable[[dict[int, float]], np.ndarray]
 
 
 class Case(NamedTuple):
@@ -44,36 +48,54 @@ class Case(NamedTuple):
     rated: frozenset[int]  # every film the user rated, the hidden one included
 
 
-def split(ratings: list[Rating], seed: int = SEED):
-    """Return (development cases, test cases, training ratings without any hidden rating)."""
-    by_user = defaultdict(list)
-    for rating in ratings:
-        by_user[rating.user].append(rating)
+def split(ratings: Ratings, users_per_half: int | None = None, seed: int = SEED):
+    """Return (development cases, test cases, training ratings without any hidden rating).
 
-    development, test, hidden = [], [], set()
-    for user, rows in sorted(by_user.items()):
-        likes = sorted(r.movie for r in rows if r.stars >= LIKE)
-        if len(likes) < MIN_LIKES:
-            continue
-        film = random.Random(f"{seed}:{user}").choice(likes)
-        profile = {r.movie: r.stars for r in rows if r.movie != film}
-        case = Case(user, film, profile, frozenset(r.movie for r in rows))
-        (development if user % 2 == 0 else test).append(case)
-        hidden.add((user, film))
+    users_per_half: evaluate a random sample of this many users from each half (None: all).
+    """
+    if np.any(ratings.users[1:] < ratings.users[:-1]):
+        raise ValueError("Ratings must be sorted by user.")
 
-    training = [r for r in ratings if (r.user, r.movie) not in hidden]
+    likes_per_user = np.bincount(ratings.users[ratings.stars >= LIKE])
+    eligible = np.flatnonzero(likes_per_user >= MIN_LIKES)
+    halves = [eligible[eligible % 2 == 0], eligible[eligible % 2 == 1]]
+    if users_per_half is not None:
+        rng = np.random.default_rng(seed)
+        halves = [
+            np.sort(rng.choice(half, min(users_per_half, len(half)), replace=False))
+            for half in halves
+        ]
+
+    keep = np.ones(len(ratings.users), dtype=bool)  # False for each hidden rating
+    development, test = [], []
+    for half, cases in zip(halves, (development, test)):
+        for user in half.tolist():
+            # The bounds must have the array's own type: with plain Python ints, NumPy converts
+            # the whole 32M-entry array on every call (about 7 ms instead of 1 microsecond).
+            bounds = np.array([user, user + 1], dtype=ratings.users.dtype)
+            first, end = np.searchsorted(ratings.users, bounds)
+            movies = ratings.movies[first:end].tolist()
+            stars = ratings.stars[first:end].tolist()
+            likes = sorted(m for m, s in zip(movies, stars) if s >= LIKE)
+            film = random.Random(f"{seed}:{user}").choice(likes)
+            profile = {m: s for m, s in zip(movies, stars) if m != film}
+            cases.append(Case(user, film, profile, frozenset(movies)))
+            keep[first + movies.index(film)] = False
+
+    training = Ratings(ratings.users[keep], ratings.movies[keep], ratings.stars[keep])
     return development, test, training
 
 
-def hit_and_ndcg(scores: dict[int, float], film: int, others: list[int]) -> tuple[float, float]:
-    """Hit@10 and NDCG@10 of `film` against `others`, averaged over every way to break ties.
+def hit_and_ndcg(scores: np.ndarray, film: int, others: np.ndarray) -> tuple[float, float]:
+    """Hit@10 and NDCG@10 of `film` against `others` (positions in `scores`), averaged over
+    every way to break ties.
 
     Without this, films with equal scores (common: most films have no likes) would be ordered by
     whatever order the list happens to be in, which would bias the result.
     """
-    target = scores.get(film, 0.0)
-    better = sum(scores.get(m, 0.0) > target for m in others)
-    tied = sum(scores.get(m, 0.0) == target for m in others)
+    target = scores[film]
+    better = int(np.count_nonzero(scores[others] > target))
+    tied = int(np.count_nonzero(scores[others] == target))
     # The film is equally likely to land at any place from better + 1 to better + tied + 1.
     places_in_top = range(better + 1, min(better + tied + 1, TOP) + 1)
     hit = len(places_in_top) / (tied + 1)
@@ -89,14 +111,18 @@ def interval95(rate: float, n: int) -> tuple[float, float]:
     return centre - half, centre + half
 
 
-def evaluate(cases: list[Case], scorer: Scorer, movies: list[int], seed: int = SEED) -> dict:
+def evaluate(cases: list[Case], scorer: Scorer, movies: np.ndarray, seed: int = SEED) -> dict:
+    """Score `cases` with `scorer` over `movies`, the sorted array of every film's ID."""
     full, sampled = [], []
     for case in cases:
         scores = scorer(case.profile)
-        unrated = [m for m in movies if m not in case.rated]
-        full.append(hit_and_ndcg(scores, case.hidden, unrated))
-        negatives = random.Random(f"{seed}:{case.user}:sample").sample(unrated, SAMPLED)
-        sampled.append(hit_and_ndcg(scores, case.hidden, negatives))
+        unrated = np.ones(len(movies), dtype=bool)
+        unrated[np.searchsorted(movies, sorted(case.rated))] = False
+        others = np.flatnonzero(unrated)  # positions of the films the user has not rated
+        film = int(np.searchsorted(movies, case.hidden))
+        full.append(hit_and_ndcg(scores, film, others))
+        picks = random.Random(f"{seed}:{case.user}:sample").sample(range(len(others)), SAMPLED)
+        sampled.append(hit_and_ndcg(scores, film, others[picks]))
 
     n = len(cases)
     hit_rate = sum(hit for hit, _ in full) / n
@@ -109,26 +135,33 @@ def evaluate(cases: list[Case], scorer: Scorer, movies: list[int], seed: int = S
     }
 
 
-def no_preference(profile: dict[int, float]) -> dict[int, float]:
-    """Scores nothing, so every film ties: the expected result of a random order."""
-    return {}
+def no_preference(movies: np.ndarray) -> Scorer:
+    """Scores every film 0, so every film ties: the expected result of a random order."""
+    zeros = np.zeros(len(movies))
+    return lambda profile: zeros
 
 
-def popularity(training: list[Rating]) -> Scorer:
+def popularity(training: Ratings, movies: np.ndarray) -> Scorer:
     """Recommends the films the most users liked, the same for everyone."""
-    likes = Counter(r.movie for r in training if r.stars >= LIKE)
+    liked = training.movies[training.stars >= LIKE]
+    likes = np.bincount(liked, minlength=movies[-1] + 1)[movies].astype(float)
     return lambda profile: likes
 
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate recommenders on MovieLens.")
-    parser.add_argument("--data", type=Path, help="folder with ratings.csv and movies.csv")
-    folder = parser.parse_args().data or movielens.download()
+    parser.add_argument("--dataset", choices=movielens.DATASETS, default="small")
+    parser.add_argument(
+        "--users", type=int, default=2000, help="users to sample per half (default: %(default)s)"
+    )
+    args = parser.parse_args()
+    dataset = movielens.DATASETS[args.dataset]
 
-    ratings = movielens.load_ratings(folder)
-    movies = sorted(movielens.load_movie_ids(folder))
-    _, test, training = split(ratings)
-    models = {"random": no_preference, "popularity": popularity(training)}
+    ratings = movielens.load_ratings(dataset)
+    movies = np.array(sorted(movielens.load_movie_ids(dataset)))
+    _, test, training = split(ratings, users_per_half=args.users)
+    del ratings  # free the full copy; the training copy is all the models need
+    models = {"random": no_preference(movies), "popularity": popularity(training, movies)}
 
     print(f"Test users: {len(test)}. Films: {len(movies)}.\n")
     print(f"{'Model':<12} {'Hit rate@10 (95% interval)':<28} {'NDCG@10':<9} Sampled hit rate@10")

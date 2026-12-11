@@ -4,7 +4,10 @@
 #Environment variables / API keys
 .env
 #Letterboxd ratings file
-ratings.csv 
+ratings.csv
+
+#Configuration
+config.json
 
 #temp files
 tempCodeRunnerFile.py

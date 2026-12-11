@@ -3,3 +3,5 @@
 # which is where breaking changes usually land.
 requests~=2.32        # HTTP requests to TMDB
 python-dotenv~=1.0    # reads the TMDB API key from .env
+fastapi~=0.165.0
+uvicorn[standard]~=0.55.0

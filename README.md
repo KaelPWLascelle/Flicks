@@ -8,6 +8,7 @@ University, supervised by Dr. Changcheng Huang.
 | Folder | What it holds |
 |---|---|
 | `database/` | The SQLite schema (`flicks.sql`) and the database controller (TMDB lookups, users, ratings, Letterboxd import) |
+| `recommender/` | Recommendation models and their offline evaluation on MovieLens |
 | `web/` | The React and TypeScript front end |
 | `tests/` | Backend tests (pytest) |
 
@@ -24,6 +25,16 @@ pytest
 
 The database controller needs a TMDB API key in `.env` (`TMDB_API_KEY=...`); see
 `set_api_key` in `database/db_controller.py`. The tests do not need one.
+
+### Evaluating recommenders
+
+```sh
+python -m recommender.evaluation
+```
+
+The first run downloads MovieLens latest-small (about 1 MB) into `data/`, which git ignores:
+MovieLens may not be redistributed. It must be cited in any report that uses it:
+F. M. Harper and J. A. Konstan, "The MovieLens Datasets: History and Context," ACM TiiS 5(4), 2015.
 
 ## Front end
 
